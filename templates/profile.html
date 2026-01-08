@@ -1,0 +1,61 @@
+{% extends 'base.html' %}
+
+{% block title %}Профиль - Personal Finance{% endblock %}
+
+{% block content %}
+<div class="card">
+    <h2>Мой профиль</h2>
+    
+    <div class="form-group">
+        <label>Имя пользователя:</label>
+        <input type="text" value="{{ user.username }}" readonly>
+    </div>
+    
+    <div class="form-group">
+        <label>Email:</label>
+        <input type="email" value="{{ user.email|default:'Не указан' }}" readonly>
+    </div>
+    
+    <div class="form-group">
+        <label>API Token:</label>
+        <div style="display: flex; gap: 10px;">
+            <input type="text" id="api-token" value="{{ token }}" readonly style="flex: 1;">
+            <button class="btn" onclick="copyToken()">Копировать</button>
+        </div>
+        <small style="color: #666;">Используйте этот токен для доступа к API</small>
+    </div>
+    
+    <div class="form-group">
+        <label>Ссылка для входа в админку:</label>
+        <div style="display: flex; gap: 10px;">
+            <input type="text" id="admin-url" value="http://localhost:8000/admin/login/?token={{ token }}" readonly style="flex: 1;">
+            <button class="btn" onclick="copyAdminUrl()">Копировать</button>
+        </div>
+    </div>
+    
+    <div style="margin-top: 20px;">
+        <a href="{% url 'user_logout' %}" class="btn btn-danger">Выйти</a>
+    </div>
+</div>
+
+<script>
+function copyToken() {
+    const tokenInput = document.getElementById('api-token');
+    tokenInput.select();
+    document.execCommand('copy');
+    alert('Токен скопирован в буфер обмена!');
+}
+
+function copyAdminUrl() {
+    const urlInput = document.getElementById('admin-url');
+    urlInput.select();
+    document.execCommand('copy');
+    alert('Ссылка скопирована в буфер обмена!');
+}
+
+// Сохраняем токен в localStorage для использования в API
+localStorage.setItem('api_token', '{{ token }}');
+</script>
+{% endblock %}
+
+

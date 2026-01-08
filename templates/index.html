@@ -1,0 +1,84 @@
+{% extends 'base.html' %}
+
+{% block title %}Главная - Personal Finance{% endblock %}
+
+{% block content %}
+<div class="stats" id="stats">
+    <div class="stat-card">
+        <h3>Доходы</h3>
+        <div class="value positive" id="income">0 ₽</div>
+    </div>
+    <div class="stat-card">
+        <h3>Расходы</h3>
+        <div class="value negative" id="expense">0 ₽</div>
+    </div>
+    <div class="stat-card">
+        <h3>Баланс</h3>
+        <div class="value" id="balance">0 ₽</div>
+    </div>
+</div>
+
+<div class="card">
+    <h2>Последние транзакции</h2>
+    <table id="transactions-table">
+        <thead>
+            <tr>
+                <th>Дата</th>
+                <th>Описание</th>
+                <th>Сумма</th>
+                <th>Категория</th>
+                <th>Счёт</th>
+            </tr>
+        </thead>
+        <tbody id="transactions-body">
+            <tr>
+                <td colspan="5" style="text-align: center; padding: 2rem;">
+                    Загрузка...
+                </td>
+            </tr>
+        </tbody>
+    </table>
+</div>
+
+<script>
+async function loadDashboard() {
+    try {
+        const today = new Date();
+        const monthAgo = new Date(today.getFullYear(), today.getMonth() - 1, today.getDate());
+        
+        const summary = await apiRequest(`/dashboard/summary/?date_from=${monthAgo.toISOString().split('T')[0]}&date_to=${today.toISOString().split('T')[0]}`);
+        
+        document.getElementById('income').textContent = `${summary.summary.income.toFixed(2)} ₽`;
+        document.getElementById('expense').textContent = `${summary.summary.expense.toFixed(2)} ₽`;
+        document.getElementById('balance').textContent = `${summary.summary.balance.toFixed(2)} ₽`;
+        document.getElementById('balance').className = summary.summary.balance >= 0 ? 'value positive' : 'value negative';
+        
+        const transactions = await apiRequest('/transactions/?ordering=-occurred_at&page_size=10');
+        
+        const tbody = document.getElementById('transactions-body');
+        if (transactions.results && transactions.results.length > 0) {
+            tbody.innerHTML = transactions.results.map(t => `
+                <tr>
+                    <td>${new Date(t.occurred_at).toLocaleDateString('ru-RU')}</td>
+                    <td>${t.description || '-'}</td>
+                    <td class="${t.type === 'income' ? 'positive' : 'negative'}">
+                        ${t.type === 'income' ? '+' : '-'}${parseFloat(t.amount).toFixed(2)} ${t.currency}
+                    </td>
+                    <td>${t.category_name || '-'}</td>
+                    <td>${t.account_name}</td>
+                </tr>
+            `).join('');
+        } else {
+            tbody.innerHTML = '<tr><td colspan="5" style="text-align: center;">Нет транзакций</td></tr>';
+        }
+    } catch (error) {
+        console.error('Error loading dashboard:', error);
+        document.getElementById('transactions-body').innerHTML = 
+            '<tr><td colspan="5" style="text-align: center; color: #e74c3c;">Ошибка загрузки данных</td></tr>';
+    }
+}
+
+loadDashboard();
+</script>
+{% endblock %}
+
